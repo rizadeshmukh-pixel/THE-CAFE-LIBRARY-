@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Cafe Library — Vapi</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,900;1,400;1,600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F5EFE0;
+    --warm-white: #FAF6EE;
+    --espresso: #1A0F05;
+    --dark-brown: #2C1A0E;
+    --caramel: #9B6A2F;
+    --amber: #C8893A;
+    --gold: #D4A843;
+    --dusty-sage: #8B9E7A;
+    --muted-terracotta: #B87355;
+    --parchment: #EDE0C4;
+    --ink: #1C1410;
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background-color: var(--espresso);
+    color: var(--cream);
+    font-family: 'Cormorant Garamond', serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    width: 10px; height: 10px;
+    background: var(--gold);
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.15s ease;
+    mix-blend-mode: difference;
+  }
+  .cursor-ring {
+    width: 36px; height: 36px;
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none;
+    z-index: 9998;
+    transition: transform 0.4s ease, width 0.3s, height 0.3s;
+    opacity: 0.6;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1000; opacity: 0.35;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 500;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.8rem 4rem;
+    mix-blend-mode: normal;
+    transition: background 0.4s;
+  }
+  nav.scrolled {
+    background: rgba(26,15,5,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(212,168,67,0.15);
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    letter-spacing: 0.12em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+  .nav-links {
+    display: flex; gap: 2.8rem; list-style: none;
+  }
+  .nav-links a {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--parchment);
+    text-decoration: none;
+    opacity: 0.75;
+    transition: opacity 0.2s, color 0.2s;
+  }
+  .nav-links a:hover { opacity: 1; color: var(--gold); }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 30% 60%, #3D200A 0%, var(--espresso) 60%);
+  }
+  .hero-bg-text {
+    position: absolute;
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(120px, 22vw, 280px);
+    font-weight: 900;
+    color: rgba(212,168,67,0.04);
+    letter-spacing: -0.04em;
+    user-select: none;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .hero-inner {
+    text-align: center;
+    position: relative;
+    z-index: 2;
+    padding: 2rem;
+  }
+  .hero-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 2rem;
+    opacity: 0;
+    animation: fadeUp 1s 0.3s forwards;
+  }
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(52px, 9vw, 110px);
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    color: var(--cream);
+    opacity: 0;
+    animation: fadeUp 1s 0.6s forwards;
+  }
+  .hero-title em {
+    font-style: italic;
+    color: var(--amber);
+  }
+  .hero-sub {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.1rem, 2.2vw, 1.6rem);
+    font-style: italic;
+    color: var(--parchment);
+    opacity: 0;
+    margin-top: 1.8rem;
+    animation: fadeUp 1s 0.9s forwards;
+  }
+  .hero-divider {
+    width: 80px; height: 1px;
+    background: var(--gold);
+    margin: 2.2rem auto;
+    opacity: 0;
+    animation: fadeUp 1s 1.1s forwards;
+  }
+  .hero-stats {
+    display: flex; gap: 3.5rem; justify-content: center;
+    opacity: 0;
+    animation: fadeUp 1s 1.3s forwards;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.4rem;
+    font-weight: 900;
+    color: var(--gold);
+    line-height: 1;
+  }
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--parchment);
+    opacity: 0.6;
+    margin-top: 0.3rem;
+  }
+  .hero-scroll {
+    position: absolute; bottom: 2.5rem; left: 50%;
+    transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.6rem;
+    opacity: 0; animation: fadeUp 1s 1.8s forwards;
+  }
+  .hero-scroll span {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem; letter-spacing: 0.25em;
+    text-transform: uppercase; color: var(--gold); opacity: 0.6;
+  }
+  .scroll-line {
+    width: 1px; height: 60px;
+    background: linear-gradient(to bottom, var(--gold), transparent);
+    animation: scrollPulse 2s infinite;
+  }
+
+  /* ABOUT */
+  .about {
+    padding: 10rem 4rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6rem;
+    max-width: 1300px;
+    margin: 0 auto;
+    align-items: center;
+  }
+  .about-text {}
+  .section-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem; letter-spacing: 0.28em;
+    text-transform: uppercase; color: var(--gold);
+    margin-bottom: 1.5rem; display: block;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 4vw, 3.4rem);
+    font-weight: 900;
+    line-height: 1.1;
+    color: var(--cream);
+    margin-bottom: 1.8rem;
+  }
+  .section-title em { color: var(--amber); font-style: italic; }
+  .section-body {
+    font-size: 1.15rem;
+    line-height: 1.85;
+    color: var(--parchment);
+    opacity: 0.85;
+    font-weight: 300;
+  }
+  .about-visual {
+    position: relative;
+  }
+  .about-card {
+    background: linear-gradient(145deg, rgba(155,106,47,0.15), rgba(26,15,5,0.4));
+    border: 1px solid rgba(212,168,67,0.2);
+    border-radius: 4px;
+    padding: 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .about-card::before {
+    content: '"';
+    font-family: 'Playfair Display', serif;
+    font-size: 12rem;
+    line-height: 1;
+    color: rgba(212,168,67,0.06);
+    position: absolute;
+    top: -1.5rem; left: 1rem;
+  }
+  .about-quote {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-style: italic;
+    line-height: 1.6;
+    color: var(--parchment);
+    position: relative; z-index: 1;
+  }
+  .about-quote-attr {
+    margin-top: 1.5rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    opacity: 0.7;
+  }
+  .corner-deco {
+    position: absolute; bottom: 1.2rem; right: 1.5rem;
+    width: 50px; height: 50px;
+    border-right: 1px solid rgba(212,168,67,0.3);
+    border-bottom: 1px solid rgba(212,168,67,0.3);
+  }
+
+  /* EXPERIENCE SECTION */
+  .experience {
+    padding: 8rem 4rem;
+    background: linear-gradient(180deg, var(--espresso) 0%, #0F0701 100%);
+  }
+  .experience-header {
+    text-align: center;
+    max-width: 700px;
+    margin: 0 auto 6rem;
+  }
+  .pillars {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+  .pillar {
+    padding: 4rem 3rem;
+    border: 1px solid rgba(212,168,67,0.1);
+    position: relative;
+    overflow: hidden;
+    transition: background 0.4s;
+    cursor: default;
+  }
+  .pillar:hover {
+    background: rgba(155,106,47,0.08);
+  }
+  .pillar:hover .pillar-num { opacity: 0.12; }
+  .pillar-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 5rem;
+    font-weight: 900;
+    color: var(--gold);
+    opacity: 0.05;
+    position: absolute;
+    top: 1.5rem; right: 2rem;
+    line-height: 1;
+    transition: opacity 0.4s;
+  }
+  .pillar-icon {
+    font-size: 2rem;
+    margin-bottom: 1.5rem;
+    display: block;
+  }
+  .pillar-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--cream);
+    margin-bottom: 1rem;
+  }
+  .pillar-body {
+    font-size: 1rem;
+    line-height: 1.8;
+    color: var(--parchment);
+    opacity: 0.7;
+    font-weight: 300;
+  }
+  .pillar-stat {
+    margin-top: 2rem;
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--amber);
+  }
+  .pillar-stat-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    opacity: 0.6;
+    margin-top: 0.2rem;
+  }
+
+  /* MENU */
+  .menu {
+    padding: 10rem 4rem;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+  .menu-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 5rem;
+    flex-wrap: wrap;
+    gap: 2rem;
+  }
+  .menu-tabs {
+    display: flex; gap: 0.5rem;
+  }
+  .tab-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--parchment);
+    background: none;
+    border: 1px solid rgba(212,168,67,0.2);
+    padding: 0.6rem 1.4rem;
+    cursor: pointer;
+    transition: all 0.25s;
+    opacity: 0.6;
+  }
+  .tab-btn.active, .tab-btn:hover {
+    background: var(--gold);
+    color: var(--espresso);
+    border-color: var(--gold);
+    opacity: 1;
+  }
+  .menu-grid {
+    display: none;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
+  }
+  .menu-grid.active { display: grid; }
+  .menu-item {
+    padding: 2rem 0;
+    border-bottom: 1px solid rgba(212,168,67,0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 2rem;
+    transition: padding-left 0.3s;
+  }
+  .menu-item:nth-child(odd) { padding-right: 3rem; }
+  .menu-item:nth-child(even) { padding-left: 3rem; border-left: 1px solid rgba(212,168,67,0.1); }
+  .menu-item:hover { padding-left: 0.8rem; }
+  .menu-item:nth-child(even):hover { padding-left: 3.8rem; }
+  .menu-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.2rem;
+    color: var(--cream);
+    font-weight: 400;
+  }
+  .menu-desc {
+    font-size: 0.82rem;
+    color: var(--parchment);
+    opacity: 0.5;
+    margin-top: 0.2rem;
+    font-style: italic;
+  }
+  .menu-price {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--amber);
+    white-space: nowrap;
+  }
+
+  /* VIBE MARQUEE */
+  .marquee-section {
+    padding: 3rem 0;
+    background: var(--gold);
+    overflow: hidden;
+  }
+  .marquee-track {
+    display: flex;
+    gap: 3rem;
+    white-space: nowrap;
+    animation: marquee 20s linear infinite;
+  }
+  .marquee-item {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-style: italic;
+    color: var(--espresso);
+    opacity: 0.7;
+    display: flex; align-items: center; gap: 1.5rem;
+  }
+  .marquee-dot {
+    width: 5px; height: 5px;
+    background: var(--espresso);
+    border-radius: 50%;
+    opacity: 0.4;
+    flex-shrink: 0;
+  }
+
+  /* GALLERY mood */
+  .mood {
+    padding: 8rem 4rem;
+    background: #0C0602;
+  }
+  .mood-header { text-align: center; margin-bottom: 5rem; }
+  .mood-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: auto auto;
+    gap: 1px;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+  .mood-card {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--dark-brown), #0C0602);
+    min-height: 220px;
+    display: flex;
+    align-items: flex-end;
+    padding: 2rem;
+    border: 1px solid rgba(212,168,67,0.08);
+    cursor: default;
+    transition: transform 0.4s ease;
+  }
+  .mood-card:hover { transform: scale(1.02); z-index: 2; }
+  .mood-card.large { grid-column: span 2; min-height: 380px; }
+  .mood-card-glow {
+    position: absolute; inset: 0;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .mood-card:hover .mood-card-glow { opacity: 1; }
+  .mood-card:nth-child(1) .mood-card-glow { background: radial-gradient(at 30% 70%, rgba(155,106,47,0.2), transparent 70%); }
+  .mood-card:nth-child(2) .mood-card-glow { background: radial-gradient(at 70% 30%, rgba(139,158,122,0.15), transparent 70%); }
+  .mood-card:nth-child(3) .mood-card-glow { background: radial-gradient(at 50% 50%, rgba(184,115,85,0.18), transparent 70%); }
+  .mood-card:nth-child(4) .mood-card-glow { background: radial-gradient(at 30% 70%, rgba(212,168,67,0.15), transparent 70%); }
+  .mood-card:nth-child(5) .mood-card-glow { background: radial-gradient(at 60% 40%, rgba(155,106,47,0.2), transparent 70%); }
+  .mood-emoji { font-size: 3rem; position: absolute; top: 2rem; right: 2rem; opacity: 0.4; }
+  .mood-label {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--cream);
+    position: relative; z-index: 1;
+    font-style: italic;
+  }
+  .mood-sublabel {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    opacity: 0.55;
+    margin-top: 0.4rem;
+    display: block;
+  }
+
+  /* LOCATION */
+  .location-section {
+    padding: 10rem 4rem;
+    max-width: 1300px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6rem;
+    align-items: center;
+  }
+  .location-info {}
+  .info-row {
+    display: flex;
+    gap: 1.5rem;
+    padding: 2rem 0;
+    border-bottom: 1px solid rgba(212,168,67,0.12);
+  }
+  .info-icon {
+    font-size: 1.2rem;
+    opacity: 0.6;
+    flex-shrink: 0;
+    padding-top: 0.1rem;
+  }
+  .info-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--gold);
+    margin-bottom: 0.4rem; opacity: 0.7;
+  }
+  .info-value {
+    font-size: 1.05rem;
+    color: var(--parchment);
+    line-height: 1.6;
+    font-weight: 300;
+  }
+  .map-placeholder {
+    background: linear-gradient(145deg, rgba(155,106,47,0.1), rgba(26,15,5,0.6));
+    border: 1px solid rgba(212,168,67,0.15);
+    border-radius: 2px;
+    height: 420px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .map-placeholder::before {
+    content: '';
+    position: absolute;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(212,168,67,0.1), transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    animation: pulse 3s infinite;
+  }
+  .map-pin { font-size: 3rem; animation: bounce 2s infinite; }
+  .map-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    font-style: italic;
+    color: var(--parchment);
+    opacity: 0.7;
+    text-align: center;
+    position: relative; z-index: 1;
+  }
+  .map-link {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(212,168,67,0.4);
+    padding-bottom: 2px;
+    position: relative; z-index: 1;
+    transition: opacity 0.2s;
+  }
+  .map-link:hover { opacity: 0.7; }
+
+  /* CTA */
+  .cta {
+    padding: 8rem 4rem;
+    text-align: center;
+    background: linear-gradient(180deg, var(--espresso) 0%, #2C1A0E 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .cta::before {
+    content: 'LIBRARY';
+    position: absolute;
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(80px, 16vw, 200px);
+    font-weight: 900;
+    color: rgba(212,168,67,0.03);
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .cta-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 4rem);
+    font-weight: 900;
+    color: var(--cream);
+    margin-bottom: 1.5rem;
+    position: relative; z-index: 1;
+  }
+  .cta-title em { color: var(--amber); }
+  .cta-sub {
+    font-size: 1.2rem;
+    color: var(--parchment);
+    opacity: 0.7;
+    font-style: italic;
+    max-width: 500px;
+    margin: 0 auto 3rem;
+    position: relative; z-index: 1;
+  }
+  .cta-btn {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--espresso);
+    background: var(--gold);
+    text-decoration: none;
+    padding: 1.2rem 3rem;
+    transition: background 0.25s, transform 0.25s;
+    position: relative; z-index: 1;
+  }
+  .cta-btn:hover {
+    background: var(--amber);
+    transform: translateY(-2px);
+  }
+  .cta-social {
+    margin-top: 3rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    opacity: 0.5;
+    position: relative; z-index: 1;
+  }
+  .cta-social a {
+    color: var(--gold);
+    opacity: 0.7;
+    transition: opacity 0.2s;
+  }
+  .cta-social a:hover { opacity: 1; }
+
+  /* FOOTER */
+  footer {
+    background: var(--ink);
+    padding: 3rem 4rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid rgba(212,168,67,0.1);
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .footer-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+  .footer-copy {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: var(--parchment);
+    opacity: 0.35;
+    text-transform: uppercase;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(28px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 0.4; transform: scaleY(1); }
+    50% { opacity: 1; transform: scaleY(1.15); }
+  }
+  @keyframes pulse {
+    0%, 100% { transform: translate(-50%,-50%) scale(1); opacity: 0.6; }
+    50% { transform: translate(-50%,-50%) scale(1.4); opacity: 0.2; }
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  /* Reveal on scroll */
+  .reveal {
+    opacity: 0;
+    transform: translateY(36px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    nav { padding: 1.5rem 2rem; }
+    .nav-links { display: none; }
+    .about, .location-section { grid-template-columns: 1fr; gap: 3rem; }
+    .pillars { grid-template-columns: 1fr; }
+    .menu-grid { grid-template-columns: 1fr; }
+    .menu-item:nth-child(even) { padding-left: 0; border-left: none; }
+    .mood-grid { grid-template-columns: 1fr 1fr; }
+    .mood-card.large { grid-column: span 2; }
+    .hero-stats { flex-direction: column; gap: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="nav-logo">The Cafe Library</div>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#experience">Experience</a></li>
+    <li><a href="#menu">Menu</a></li>
+    <li><a href="#visit">Visit</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg-text">LIBRARY</div>
+  <div class="hero-inner">
+    <p class="hero-eyebrow">Est. 2024 · Vapi, Gujarat</p>
+    <h1 class="hero-title">The Cafe<br><em>Library</em></h1>
+    <p class="hero-sub">Where every sip begins a new chapter.</p>
+    <div class="hero-divider"></div>
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-num">500+</div>
+        <div class="stat-label">Books</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">10+</div>
+        <div class="stat-label">Instruments</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">10+</div>
+        <div class="stat-label">Games</div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="about" id="about">
+  <div class="about-text reveal">
+    <span class="section-tag">Our Story</span>
+    <h2 class="section-title">More than<br>a cafe. It's a <em>world.</em></h2>
+    <p class="section-body">
+      Tucked above DavaIndia on Daman Road in Chala, Vapi, The Cafe Library is a first-of-its-kind cultural hideaway in Gujarat. We built a space where the aroma of freshly brewed coffee mingles with the smell of well-loved books — a sanctuary for thinkers, dreamers, readers, and players alike.
+      <br><br>
+      Whether you come to lose yourself in a novel, strum a guitar, challenge a friend to a board game, or simply sit with a warm cup and let the world slow down — this place was made for you.
+    </p>
+  </div>
+  <div class="about-visual reveal">
+    <div class="about-card">
+      <div class="corner-deco"></div>
+      <p class="about-quote">
+        "A quiet escape, a cozy bookish atmosphere ideal for focusing or a relaxed chat — the kind of place Vapi didn't know it needed."
+      </p>
+      <p class="about-quote-attr">— Visitors' Voices</p>
+    </div>
+  </div>
+</section>
+
+<!-- EXPERIENCE PILLARS -->
+<section class="experience" id="experience">
+  <div class="experience-header reveal">
+    <span class="section-tag">What Awaits You</span>
+    <h2 class="section-title" style="text-align:center">Three worlds,<br>one <em>address</em></h2>
+  </div>
+  <div class="pillars">
+    <div class="pillar reveal">
+      <span class="pillar-num">01</span>
+      <span class="pillar-icon">📚</span>
+      <h3 class="pillar-title">The Library</h3>
+      <p class="pillar-body">Walls lined with over five hundred handpicked books across genres — fiction, philosophy, poetry, science, and more. Borrow a story, return it with a memory.</p>
+      <div class="pillar-stat">500+</div>
+      <div class="pillar-stat-sub">Curated books</div>
+    </div>
+    <div class="pillar reveal">
+      <span class="pillar-num">02</span>
+      <span class="pillar-icon">🎸</span>
+      <h3 class="pillar-title">The Studio Corner</h3>
+      <p class="pillar-body">Pick up a guitar, tap on the bongos, or try your hand at an instrument you've always been curious about. Music lives freely here — no audition required.</p>
+      <div class="pillar-stat">10+</div>
+      <div class="pillar-stat-sub">Instruments to play</div>
+    </div>
+    <div class="pillar reveal">
+      <span class="pillar-num">03</span>
+      <span class="pillar-icon">♟️</span>
+      <h3 class="pillar-title">The Game Table</h3>
+      <p class="pillar-body">Chess, Jenga, Scrabble, Carrom and more. Challenge a stranger, reconnect with friends, or discover your new favourite obsession over a cup of chai.</p>
+      <div class="pillar-stat">10+</div>
+      <div class="pillar-stat-sub">Games & activities</div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-section">
+  <div class="marquee-track">
+    <span class="marquee-item">Books <span class="marquee-dot"></span></span>
+    <span class="marquee-item">Coffee <span class="marquee-dot"></span></span>
+    <span class="marquee-item">Music <span class="marquee-dot"></span></span>
+    <span class="marquee-item">Games <span class="marquee-dot"></span></span>
+    <span class="marquee-item">Community <span class="marquee-dot"></span></span>
+    <span class="marquee-item">Calm <span class="marquee-dot"></span></span>
+    <span class="marquee-item">Creativity <span class="marquee-dot"></span></span>
+    <span class="marquee-item">Connection <span class="marquee-dot"></span></span>
+    <span class="marquee-item">Books <span class="marquee-dot"></span></span>
+    <span class="marquee-item">Coffee <span class="marquee-dot"></span></span>
+    <span class="marquee-item">Music <span class="marquee-dot"></span></span>
+    <span class="marquee-item">Games <span class="marquee-dot"></span></span>
+    <span class="marquee-item">Community <span class="marquee-dot"></span></span>
+    <span class="marquee-item">Calm <span class="marquee-dot"></span></span>
+    <span class="marquee-item">Creativity <span class="marquee-dot"></span></span>
+    <span class="marquee-item">Connection <span class="marquee-dot"></span></span>
+  </div>
+</div>
+
+<!-- MENU -->
+<section class="menu" id="menu">
+  <div class="menu-header reveal">
+    <div>
+      <span class="section-tag">Sip & Savour</span>
+      <h2 class="section-title">Our <em>Menu</em></h2>
+    </div>
+    <div class="menu-tabs">
+      <button class="tab-btn active" onclick="switchTab('drinks', this)">Drinks</button>
+      <button class="tab-btn" onclick="switchTab('bites', this)">Bites</button>
+      <button class="tab-btn" onclick="switchTab('specials', this)">Specials</button>
+    </div>
+  </div>
+
+  <div class="menu-grid active" id="tab-drinks">
+    <div class="menu-item">
+      <div><div class="menu-name">Cold Coffee</div><div class="menu-desc">House blend, chilled to perfection</div></div>
+      <div class="menu-price">₹99</div>
+    </div>
+    <div class="menu-item">
+      <div><div class="menu-name">Café Latte</div><div class="menu-desc">Espresso, steamed milk, velvet foam</div></div>
+      <div class="menu-price">₹129</div>
+    </div>
+    <div class="menu-item">
+      <div><div class="menu-name">Mojito</div><div class="menu-desc">Mint, lime, soda — refreshing and cool</div></div>
+      <div class="menu-price">₹110</div>
+    </div>
+    <div class="menu-item">
+      <div><div class="menu-name">Masala Chai</div><div class="menu-desc">Spiced, steeped, soul-warming</div></div>
+      <div class="menu-price">₹60</div>
+    </div>
+    <div class="menu-item">
+      <div><div class="menu-name">Frappe</div><div class="menu-desc">Blended, iced, and indulgent</div></div>
+      <div class="menu-price">₹139</div>
+    </div>
+    <div class="menu-item">
+      <div><div class="menu-name">Fresh Lime Soda</div><div class="menu-desc">Sweet or salted, your call</div></div>
+      <div class="menu-price">₹70</div>
+    </div>
+    <div class="menu-item">
+      <div><div class="menu-name">Hot Chocolate</div><div class="menu-desc">Rich cocoa, warm evenings</div></div>
+      <div class="menu-price">₹115</div>
+    </div>
+    <div class="menu-item">
+      <div><div class="menu-name">Herbal Infusion</div><div class="menu-desc">Chamomile, tulsi & honey</div></div>
+      <div class="menu-price">₹90</div>
+    </div>
+  </div>
+
+  <div class="menu-grid" id="tab-bites">
+    <div class="menu-item">
+      <div><div class="menu-name">Garlic Bread</div><div class="menu-desc">Toasted, herb-buttered, golden</div></div>
+      <div class="menu-price">₹89</div>
+    </div>
+    <div class="menu-item">
+      <div><div class="menu-name">Cheese Sandwich</div><div class="menu-desc">Grilled, gooey, satisfying</div></div>
+      <div class="menu-price">₹109</div>
+    </div>
+    <div class="menu-item">
+      <div><div class="menu-name">Veg Wrap</div><div class="menu-desc">Crisp vegetables, tangy sauce</div></div>
+      <div class="menu-price">₹129</div>
+    </div>
+    <div class="menu-item">
+      <div><div class="menu-name">Nachos & Dip</div><div class="menu-desc">Salsa, cheese dip, crunch</div></div>
+      <div class="menu-price">₹119</div>
+    </div>
+    <div class="menu-item">
+      <div><div class="menu-name">French Fries</div><div class="menu-desc">Classic or peri-peri seasoned</div></div>
+      <div class="menu-price">₹89</div>
+    </div>
+    <div class="menu-item">
+      <div><div class="menu-name">Brownie</div><div class="menu-desc">Fudgy, warm, with ice cream</div></div>
+      <div class="menu-price">₹99</div>
+    </div>
+  </div>
+
+  <div class="menu-grid" id="tab-specials">
+    <div class="menu-item">
+      <div><div class="menu-name">The Librarian's Blend</div><div class="menu-desc">Our secret cold brew, house special</div></div>
+      <div class="menu-price">₹149</div>
+    </div>
+    <div class="menu-item">
+      <div><div class="menu-name">Bookworm's Brunch</div><div class="menu-desc">Sandwich + any hot drink combo</div></div>
+      <div class="menu-price">₹179</div>
+    </div>
+    <div class="menu-item">
+      <div><div class="menu-name">Game Night Set</div><div class="menu-desc">Two drinks + one snack platter</div></div>
+      <div class="menu-price">₹249</div>
+    </div>
+    <div class="menu-item">
+      <div><div class="menu-name">Reading Nook Combo</div><div class="menu-desc">Chai + Garlic Bread for two hours of quiet</div></div>
+      <div class="menu-price">₹129</div>
+    </div>
+  </div>
+</section>
+
+<!-- MOOD -->
+<section class="mood">
+  <div class="mood-header reveal">
+    <span class="section-tag">The Atmosphere</span>
+    <h2 class="section-title">Feel the <em>Vibe</em></h2>
+  </div>
+  <div class="mood-grid">
+    <div class="mood-card large reveal">
+      <span class="mood-emoji">📖</span>
+      <div>
+        <div class="mood-label">Quiet Corners for<br>Deep Reading</div>
+        <span class="mood-sublabel">Lose yourself in a story</span>
+      </div>
+      <div class="mood-card-glow"></div>
+    </div>
+    <div class="mood-card reveal">
+      <span class="mood-emoji">☕</span>
+      <div>
+        <div class="mood-label">Coffee<br>Always Brewing</div>
+        <span class="mood-sublabel">Aromatic & warm</span>
+      </div>
+      <div class="mood-card-glow"></div>
+    </div>
+    <div class="mood-card reveal">
+      <span class="mood-emoji">🎵</span>
+      <div>
+        <div class="mood-label">Music<br>in the Air</div>
+        <span class="mood-sublabel">Pick up, play, feel</span>
+      </div>
+      <div class="mood-card-glow"></div>
+    </div>
+    <div class="mood-card large reveal">
+      <span class="mood-emoji">🎲</span>
+      <div>
+        <div class="mood-label">Laughter Over<br>Board Games</div>
+        <span class="mood-sublabel">Challenge a friend</span>
+      </div>
+      <div class="mood-card-glow"></div>
+    </div>
+    <div class="mood-card reveal">
+      <span class="mood-emoji">🌿</span>
+      <div>
+        <div class="mood-label">Your Escape<br>from the Rush</div>
+        <span class="mood-sublabel">Rated 4.6 ★ by guests</span>
+      </div>
+      <div class="mood-card-glow"></div>
+    </div>
+  </div>
+</section>
+
+<!-- LOCATION -->
+<section class="location-section" id="visit">
+  <div class="location-info reveal">
+    <span class="section-tag">Find Us</span>
+    <h2 class="section-title">Come <em>visit</em></h2>
+    <div class="info-row">
+      <div class="info-icon">📍</div>
+      <div>
+        <div class="info-label">Address</div>
+        <div class="info-value">Shop No. 112, Royal Dreams,<br>Chala, Vapi — 396215<br>Above DavaIndia, Daman Road</div>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-icon">🕐</div>
+      <div>
+        <div class="info-label">Hours</div>
+        <div class="info-value">Monday – Sunday<br>10:00 AM – 10:00 PM</div>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-icon">📱</div>
+      <div>
+        <div class="info-label">Follow Us</div>
+        <div class="info-value"><a href="https://instagram.com/the.cafelibrary" style="color:var(--amber); text-decoration:none;">@the.cafelibrary</a> on Instagram</div>
+      </div>
+    </div>
+    <div class="info-row">
+      <div class="info-icon">⭐</div>
+      <div>
+        <div class="info-label">Rating</div>
+        <div class="info-value">4.6 / 5 · 34+ Reviews<br>First of its kind in Vapi</div>
+      </div>
+    </div>
+  </div>
+  <div class="map-placeholder reveal">
+    <div class="map-pin">📍</div>
+    <div class="map-text">Chala, Vapi<br>Above DavaIndia, Daman Road</div>
+    <a class="map-link" href="https://maps.google.com/?q=The+Cafe+Library+Vapi" target="_blank">Open in Google Maps →</a>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <h2 class="cta-title reveal">Your next chapter<br><em>starts here.</em></h2>
+  <p class="cta-sub reveal">Pull up a chair, pick a book, order a coffee. No agenda required.</p>
+  <a class="cta-btn reveal" href="https://instagram.com/the.cafelibrary" target="_blank">Follow Our Story</a>
+  <div class="cta-social reveal">
+    Instagram: <a href="https://instagram.com/the.cafelibrary" target="_blank">@the.cafelibrary</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">The Cafe Library · Vapi</div>
+  <div class="footer-copy">© 2025 The Cafe Library. All rights reserved.</div>
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+  function animateCursor() {
+    cursor.style.transform = `translate(${mx - 5}px, ${my - 5}px)`;
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    ring.style.transform = `translate(${rx - 18}px, ${ry - 18}px)`;
+    requestAnimationFrame(animateCursor);
+  }
+  animateCursor();
+
+  // Nav scroll
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 60);
+  });
+
+  // Reveal on scroll
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => entry.target.classList.add('visible'), i * 80);
+      }
+    });
+  }, { threshold: 0.12 });
+  reveals.forEach(el => observer.observe(el));
+
+  // Menu tabs
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.menu-grid').forEach(g => g.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    btn.classList.add('active');
+  }
+</script>
+</body>
+</html>
